@@ -26,6 +26,9 @@ for file in "${source}"/*; do
 done
 gpg --batch --armor --export "${key}" >"${site}/evcorehq.asc"
 
+# What an earlier run left there.
+rm -rf "${site}/deb" "${site}/rpm"
+
 mkdir -p "${site}/deb/pool"
 cp "${packages}"/*.deb "${site}/deb/pool/"
 cd "${site}/deb"

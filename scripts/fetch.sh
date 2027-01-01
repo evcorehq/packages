@@ -25,7 +25,8 @@ while read -r repository version; do
   (
     cd "${work}"
     for package in *.deb *.rpm; do
-      grep -F "  ${package}" checksums.txt | sha256sum --check --strict
+      awk -v file="${package}" '$2 == file' checksums.txt \
+        | sha256sum --check --strict
     done
   )
   mv "${work}"/*.deb "${work}"/*.rpm "${folder}/"

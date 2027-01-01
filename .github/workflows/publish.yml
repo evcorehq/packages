@@ -27,6 +27,9 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The latest commit, also when this run waited for another one.
+          ref: ${{ github.ref_name }}
 
       # A push publishes the versions that it has. The commit of this step starts
       # no other run, because GitHub starts none for its own token.
@@ -86,4 +89,6 @@ jobs:
       # Last, so that a failed run tries the same releases again.
       - name: Save the published versions
         if: ${{ steps.versions.outcome == 'success' && steps.versions.outputs.changed != 'false' }}
-        run: git push
+        run: |
+          git pull --rebase
+          git push
