@@ -1,7 +1,0 @@
-[evcorehq-preview]
-name=evcorehq preview
-baseurl=@URL@/rpm-preview
-enabled=1
-gpgcheck=1
-repo_gpgcheck=1
-gpgkey=@URL@/evcorehq.asc

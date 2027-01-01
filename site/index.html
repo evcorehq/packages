@@ -18,15 +18,5 @@ sudo apt install ocpp octane</pre>
 <h2>Red Hat, Rocky, Alma</h2>
 <pre>sudo curl -fsSLo /etc/yum.repos.d/evcorehq.repo @URL@/evcorehq.repo
 sudo dnf install ocpp octane</pre>
-<h2>Preview packages</h2>
-<p>EVcore and virtual-evse are in development. Add their channel too:</p>
-<pre># Debian, Ubuntu
-sudo curl -fsSLo /etc/apt/sources.list.d/evcorehq-preview.sources @URL@/evcorehq-preview.sources
-sudo apt update
-sudo apt install evcore   # not next to ocpp, which holds the same engine
-
-# Red Hat, Rocky, Alma
-sudo curl -fsSLo /etc/yum.repos.d/evcorehq-preview.repo @URL@/evcorehq-preview.repo
-sudo dnf install evcore</pre>
 <p>The packages and more help: <a href="https://github.com/evcorehq/packages">github.com/evcorehq/packages</a></p>
 </html>
