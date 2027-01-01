@@ -1,0 +1,94 @@
+name: Publish
+
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish
+
+jobs:
+  publish:
+    name: Publish the repositories
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write # commit versions.txt
+      pages: write # deploy the site
+      id-token: write # prove to GitHub Pages where the site comes from
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The latest commit, also when this run waited for another one.
+          ref: ${{ github.ref_name }}
+
+      # A push publishes the versions that it has. The commit of this step starts
+      # no other run, because GitHub starts none for its own token.
+      - name: Look for new releases
+        id: versions
+        if: ${{ github.event_name != 'push' }}
+        run: |
+          scripts/update-versions.sh
+          if git diff --quiet versions.txt; then
+            echo "changed=false" >>"${GITHUB_OUTPUT}"
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit --message 'chore: publish new releases' versions.txt
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      # A scheduled run without a new release ends here.
+      - name: Install cosign
+        if: &publish ${{ github.event_name != 'schedule' || steps.versions.outputs.changed != 'false' }}
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      - name: Install the repository tools
+        if: *publish
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq apt-utils createrepo-c rpm
+
+      - name: Get the packages
+        if: *publish
+        run: scripts/fetch.sh packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Build and sign the repositories
+        if: *publish
+        run: |
+          [[ -n "${SIGNING_KEY}" ]] || {
+            echo "::error::The secret SIGNING_KEY is missing. Run scripts/create-key.sh."
+            exit 1
+          }
+          gpg --batch --import <<<"${SIGNING_KEY}"
+          scripts/build.sh packages public
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+
+      - name: Upload the site
+        if: *publish
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: public
+
+      - name: Deploy to GitHub Pages
+        id: deploy
+        if: *publish
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+      # Last, so that a failed run tries the same releases again.
+      - name: Save the published versions
+        if: ${{ steps.versions.outcome == 'success' && steps.versions.outputs.changed != 'false' }}
+        run: |
+          git pull --rebase
+          git push
