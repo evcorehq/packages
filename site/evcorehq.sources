@@ -1,0 +1,5 @@
+Types: deb
+URIs: @URL@/deb
+Suites: stable
+Components: main
+Signed-By: /etc/apt/keyrings/evcorehq.asc

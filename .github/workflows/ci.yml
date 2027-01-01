@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Install from the repositories
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Lint the scripts
+        run: shellcheck scripts/*.sh
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      - name: Install the repository tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq apt-utils createrepo-c rpm
+
+      - name: Get the packages
+        run: scripts/fetch.sh packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Build the repositories with a test key
+        run: |
+          gpg --batch --pinentry-mode loopback --passphrase '' \
+            --quick-generate-key 'Test key' rsa4096 sign never
+          scripts/build.sh packages public http://localhost:8099
+
+      - name: Install on Debian 13, Ubuntu 24.04 and Rocky Linux 9
+        run: scripts/test.sh public

@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Linux packages of evcorehq</title>
+<style>
+  body { font: 1rem/1.5 system-ui, sans-serif; max-width: 46rem; margin: 2rem auto; padding: 0 1rem; }
+  pre { overflow-x: auto; padding: 1rem; background: #8882; border-radius: .5rem; }
+  :root { color-scheme: light dark; }
+</style>
+<h1>Linux packages of evcorehq</h1>
+<p>Add the repository once. Then your system installs and updates the packages.</p>
+<h2>Debian 13, Ubuntu 24.04</h2>
+<pre>sudo curl -fsSLo /etc/apt/keyrings/evcorehq.asc @URL@/evcorehq.asc
+sudo curl -fsSLo /etc/apt/sources.list.d/evcorehq.sources @URL@/evcorehq.sources
+sudo apt update
+sudo apt install ocpp</pre>
+<h2>Red Hat, Rocky, Alma</h2>
+<pre>sudo curl -fsSLo /etc/yum.repos.d/evcorehq.repo @URL@/evcorehq.repo
+sudo dnf install ocpp</pre>
+<p>The packages and more help: <a href="https://github.com/evcorehq/packages">github.com/evcorehq/packages</a></p>
+</html>
