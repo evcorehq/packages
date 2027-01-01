@@ -1,5 +1,0 @@
-Types: deb
-URIs: @URL@/deb
-Suites: preview
-Components: main
-Signed-By: /etc/apt/keyrings/evcorehq.asc

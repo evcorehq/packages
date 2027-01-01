@@ -1,9 +1,7 @@
 #!/usr/bin/env bash
-# Builds the web site with the repositories: deb/ for apt, and rpm/ and
-# rpm-preview/ for dnf and zypper. It signs them with the only secret key in the
-# GnuPG home folder. It needs apt-ftparchive, createrepo_c, rpmsign and gpg.
-#
-# The folder with packages has a folder for each channel: stable and preview.
+# Builds the web site with the two repositories: deb/ for apt, and rpm/ for dnf
+# and zypper. It signs them with the only secret key in the GnuPG home folder.
+# It needs apt-ftparchive, createrepo_c, rpmsign and gpg.
 #
 # usage: scripts/build.sh <folder with packages> <site folder> [base URL]
 set -euo pipefail
@@ -29,41 +27,36 @@ done
 gpg --batch --armor --export "${key}" >"${site}/evcorehq.asc"
 
 # What an earlier run left there.
-rm -rf "${site}/deb" "${site}/rpm" "${site}/rpm-preview"
+rm -rf "${site}/deb" "${site}/rpm"
 
-for channel in stable preview; do
-  mkdir -p "${site}/deb/pool/${channel}"
-  cp "${packages}/${channel}"/*.deb "${site}/deb/pool/${channel}/"
-  cd "${site}/deb"
-  for architecture in amd64 arm64; do
-    index="dists/${channel}/main/binary-${architecture}"
-    mkdir -p "${index}"
-    # The packages for every architecture are in each index too.
-    apt-ftparchive --arch "${architecture}" packages "pool/${channel}" \
-      >"${index}/Packages"
-    gzip --keep --no-name "${index}/Packages"
-  done
-  apt-ftparchive \
-    -o APT::FTPArchive::Release::Origin=evcorehq \
-    -o APT::FTPArchive::Release::Label=evcorehq \
-    -o APT::FTPArchive::Release::Suite="${channel}" \
-    -o APT::FTPArchive::Release::Codename="${channel}" \
-    -o APT::FTPArchive::Release::Architectures="amd64 arm64" \
-    -o APT::FTPArchive::Release::Components=main \
-    release "dists/${channel}" >"${site}/Release"
-  mv "${site}/Release" "dists/${channel}/Release"
-  gpg --batch --local-user "${key}" --clearsign \
-    --output "dists/${channel}/InRelease" "dists/${channel}/Release"
-
-  rpm="${site}/rpm"
-  [[ "${channel}" == stable ]] || rpm+="-${channel}"
-  mkdir -p "${rpm}"
-  cp "${packages}/${channel}"/*.rpm "${rpm}/"
-  cd "${rpm}"
-  rpmsign --define "_gpg_name ${key}" --addsign ./*.rpm >/dev/null
-  createrepo_c --quiet .
-  gpg --batch --local-user "${key}" --armor --detach-sign repodata/repomd.xml
+mkdir -p "${site}/deb/pool"
+cp "${packages}"/*.deb "${site}/deb/pool/"
+cd "${site}/deb"
+for architecture in amd64 arm64; do
+  index="dists/stable/main/binary-${architecture}"
+  mkdir -p "${index}"
+  # The packages for every architecture are in each index too.
+  apt-ftparchive --arch "${architecture}" packages pool >"${index}/Packages"
+  gzip --keep --no-name "${index}/Packages"
 done
+apt-ftparchive \
+  -o APT::FTPArchive::Release::Origin=evcorehq \
+  -o APT::FTPArchive::Release::Label=evcorehq \
+  -o APT::FTPArchive::Release::Suite=stable \
+  -o APT::FTPArchive::Release::Codename=stable \
+  -o APT::FTPArchive::Release::Architectures="amd64 arm64" \
+  -o APT::FTPArchive::Release::Components=main \
+  release dists/stable >"${site}/Release"
+mv "${site}/Release" dists/stable/Release
+gpg --batch --local-user "${key}" --clearsign \
+  --output dists/stable/InRelease dists/stable/Release
+
+mkdir -p "${site}/rpm"
+cp "${packages}"/*.rpm "${site}/rpm/"
+cd "${site}/rpm"
+rpmsign --define "_gpg_name ${key}" --addsign ./*.rpm >/dev/null
+createrepo_c --quiet .
+gpg --batch --local-user "${key}" --armor --detach-sign repodata/repomd.xml
 
 # GitHub Pages serves at most 1 GB.
 size="$(du --summarize --block-size=1M "${site}" | cut -f1)"
