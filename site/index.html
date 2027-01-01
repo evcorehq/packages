@@ -27,6 +27,7 @@ sudo apt install evcore   # not next to ocpp, which holds the same engine
 
 # Red Hat, Rocky, Alma
 sudo curl -fsSLo /etc/yum.repos.d/evcorehq-preview.repo @URL@/evcorehq-preview.repo
+sudo dnf module enable postgresql:16   # only on Enterprise Linux 9
 sudo dnf install evcore</pre>
 <p>The packages and more help: <a href="https://github.com/evcorehq/packages">github.com/evcorehq/packages</a></p>
 </html>
