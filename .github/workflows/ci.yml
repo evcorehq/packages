@@ -7,8 +7,27 @@ permissions:
   contents: read
 
 jobs:
+  versions:
+    name: Read the preview versions
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      preview: ${{ steps.preview.outputs.projects }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - id: preview
+        run: echo "projects=$(scripts/preview.sh)" >>"${GITHUB_OUTPUT}"
+
+  preview:
+    needs: versions
+    uses: ./.github/workflows/preview.yml
+    with:
+      projects: ${{ needs.versions.outputs.preview }}
+
   test:
     name: Install from the repositories
+    needs: preview
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -23,10 +42,17 @@ jobs:
       - name: Install the repository tools
         run: sudo apt-get update -qq && sudo apt-get install -y -qq apt-utils createrepo-c rpm
 
-      - name: Get the packages
-        run: scripts/fetch.sh packages
+      - name: Get the packages of the releases
+        run: scripts/fetch.sh packages/stable
         env:
           GH_TOKEN: ${{ github.token }}
+
+      - name: Get the preview packages
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: preview-*
+          path: packages/preview
+          merge-multiple: true
 
       - name: Build the repositories with a test key
         run: |

@@ -1,1 +1,2 @@
 evcorehq/ocpp v0.11.1
+evcorehq/octane v0.6.0

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Serves a site on this host, and installs ocpp from it with the commands of the
-# README, on clean containers. It needs Docker and python3.
+# Serves a site on this host, and installs every package from it with the commands
+# of the README, on clean containers. It needs Docker and python3.
 #
 # usage: scripts/test.sh <site folder> [image...]
 #
@@ -21,24 +21,41 @@ trap 'kill "${server}"' EXIT
 curl --silent --fail --retry 10 --retry-connrefused --retry-delay 1 \
   --output /dev/null "${url}/evcorehq.asc"
 
+# run <image> <commands>
+run() {
+  docker run --rm --network host --env DEBIAN_FRONTEND=noninteractive "$1" \
+    bash -euc "$2"
+}
+
+# evcore and ocpp hold the same engine, so each channel gets its own container.
 for image in "${images[@]}"; do
   echo "--- ${image}"
   case "${image}" in
     debian:* | ubuntu:*)
-      commands="apt-get update -qq
+      add="apt-get update -qq
         apt-get install -y -qq ca-certificates curl >/dev/null
         curl -fsSLo /etc/apt/keyrings/evcorehq.asc ${url}/evcorehq.asc
-        curl -fsSLo /etc/apt/sources.list.d/evcorehq.sources ${url}/evcorehq.sources
-        apt-get update -qq
-        apt-get install -y -qq --no-install-recommends ocpp"
+        curl -fsSLo /etc/apt/sources.list.d/evcorehq.sources ${url}/evcorehq.sources"
+      preview="curl -fsSLo /etc/apt/sources.list.d/evcorehq-preview.sources ${url}/evcorehq-preview.sources"
+      install="apt-get update -qq
+        apt-get install -y -qq --no-install-recommends"
       ;;
     *)
-      commands="curl -fsSLo /etc/yum.repos.d/evcorehq.repo ${url}/evcorehq.repo
-        dnf install -y -q --disablerepo='*' --enablerepo=evcorehq ocpp"
+      add="curl -fsSLo /etc/yum.repos.d/evcorehq.repo ${url}/evcorehq.repo"
+      preview="curl -fsSLo /etc/yum.repos.d/evcorehq-preview.repo ${url}/evcorehq-preview.repo
+        dnf module enable -y -q postgresql:16"
+      install="dnf install -y -q"
       ;;
   esac
-  docker run --rm --network host --env DEBIAN_FRONTEND=noninteractive "${image}" \
-    bash -euc "${commands}
-      test -x /usr/bin/ocpp -a -x /usr/bin/ocpp-gateway -a -s /etc/ocpp/ocpp.env"
+  run "${image}" "${add}
+    ${install} ocpp octane
+    test -x /usr/bin/ocpp-gateway -a -s /etc/ocpp/ocpp.env
+    octane --version"
+  # Without systemd, the services do not start here. The projects test that.
+  run "${image}" "${add}
+    ${preview}
+    ${install} evcore evcore-zitadel virtual-evse
+    test -x /usr/lib/evcore/csms -a -x /usr/lib/evcore/zitadel
+    vevse --version"
 done
 echo "passed"

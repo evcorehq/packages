@@ -1,0 +1,3 @@
+evcorehq/evcore packages.yml be65cb0412bff41e5a9150ace2cdebca19f0f75e
+evcorehq/evcore-zitadel ci.yml d1eeaffc643303d13bcde3c7ae61dd862c010c9e
+evcorehq/virtual-evse ci.yml 7295798e859f2e67ca4e0f36fe13046e1b76608b
